@@ -3,14 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Admin Dashboard | Manage Trusted Middleman Servers</title>
+    <title>Admin Panel | TrustedMM &amp; Partner Hub</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
+    <div class="animated-bg" aria-hidden="true">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
+
     <header class="topbar">
       <div class="topbar-inner">
         <a href="/" class="brand">
-          <span class="brand-dot"></span>
+          <img
+            class="brand-partner-icon"
+            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0hYuyxdAgrKOlEeGtlGDAqvmeYqyzLYr57DWV6uoljg&s=10"
+            alt="Partner Discord Official"
+          />
+          <span class="pulse-dot"></span>
           <span>TrustedMM Admin</span>
         </a>
         <nav class="nav-links">
@@ -23,11 +34,10 @@
     </header>
 
     <main class="container">
-      <!-- Admin Password Gate -->
       <section id="login-panel" class="panel" style="max-width: 440px; margin: 2rem auto">
         <h2 style="margin-top: 0">Admin Login</h2>
         <p style="color: var(--muted); font-size: 0.9rem">
-          Enter your <code>ADMIN_PASSWORD</code> to publish or edit verified middleman servers.
+          Enter your <code>ADMIN_PASSWORD</code> to manage partner &amp; middleman servers.
         </p>
         <form id="login-form">
           <div class="field" style="margin-bottom: 0.85rem">
@@ -39,54 +49,61 @@
         </form>
       </section>
 
-      <!-- Admin Workspace -->
       <div id="admin-workspace" style="display: none">
         <section class="panel">
-          <h2 id="form-heading" style="margin-top: 0">Add New Trusted Middleman Server</h2>
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; align-items: center; margin-bottom: 1rem">
+            <h2 id="form-heading" style="margin: 0">Add Partner or Trusted Middleman Server</h2>
+            <button id="usePartnerIconBtn" class="btn" type="button">
+              Use Official Partner Icon
+            </button>
+          </div>
+
           <form id="server-form" class="form-grid">
             <input type="hidden" id="edit-id" />
 
             <div class="field">
               <label for="name">Server Name *</label>
-              <input id="name" required placeholder="e.g. Vortex Exchange & MM" />
+              <input id="name" required placeholder="e.g. KSF Official Partner Hub" />
             </div>
 
             <div class="field">
               <label for="serverId">Server ID *</label>
-              <input id="serverId" required placeholder="e.g. 129485729104829104" />
+              <input id="serverId" required placeholder="e.g. KSF-OFFICIAL-PARTNER or Discord ID" />
             </div>
 
             <div class="field">
-              <label for="inviteLink">Official Server Invite Link *</label>
-              <input id="inviteLink" type="url" required placeholder="https://discord.gg/yourserver" />
+              <label for="inviteLink">Official Invite Link *</label>
+              <input id="inviteLink" type="url" required placeholder="https://discord.gg/ksf" />
             </div>
 
             <div class="field">
-              <label for="ownerTag">Owner / Lead MM Tag</label>
-              <input id="ownerTag" placeholder="e.g. @OwnerName" />
+              <label for="proofLink">Vouch / Proof Channel URL</label>
+              <input id="proofLink" type="url" placeholder="https://discord.gg/ksf" />
             </div>
 
-            <!-- Profile Image Upload or URL -->
             <div class="field">
-              <label for="profileImage">Server Profile Image (Upload File or Paste URL)</label>
+              <label for="profileImage">Profile Image (Upload File or URL)</label>
               <div class="upload-group">
                 <input id="profileFile" type="file" accept="image/*" />
-                <input id="profileImage" type="text" placeholder="https://.../icon.png or uploaded path" />
+                <input
+                  id="profileImage"
+                  type="text"
+                  value="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0hYuyxdAgrKOlEeGtlGDAqvmeYqyzLYr57DWV6uoljg&s=10"
+                />
                 <div class="preview-strip">
                   <img
                     id="profilePreview"
                     class="preview-icon"
-                    src="https://placehold.co/180x180/1e293b/38bdf8?text=MM"
+                    src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0hYuyxdAgrKOlEeGtlGDAqvmeYqyzLYr57DWV6uoljg&s=10"
                     alt="Profile preview"
                   />
-                  <span style="font-size: 0.8rem; color: var(--muted)">Profile Icon Preview</span>
+                  <span style="font-size: 0.8rem; color: var(--muted)">Icon Preview</span>
                 </div>
               </div>
             </div>
 
-            <!-- Banner Image Upload or URL -->
             <div class="field">
-              <label for="bannerImage">Server Banner Image (Upload File or Paste URL)</label>
+              <label for="bannerImage">Banner Image (Upload File or URL)</label>
               <div class="upload-group">
                 <input id="bannerFile" type="file" accept="image/*" />
                 <input id="bannerImage" type="text" placeholder="https://.../banner.png or uploaded path" />
@@ -94,7 +111,7 @@
                   <img
                     id="bannerPreview"
                     class="preview-banner"
-                    src="https://placehold.co/1000x300/0f172a/38bdf8?text=Trusted+Middleman"
+                    src="https://placehold.co/1100x300/0b132b/38bdf8?text=Partner+Discord+Official"
                     alt="Banner preview"
                   />
                   <span style="font-size: 0.8rem; color: var(--muted)">Banner Preview</span>
@@ -103,58 +120,82 @@
             </div>
 
             <div class="field">
+              <label for="badge">Official Status Badge</label>
+              <select id="badge">
+                <option value="Partner Discord Official">Partner Discord Official</option>
+                <option value="Official Trusted MM">Official Trusted MM</option>
+                <option value="Verified Escrow Hub">Verified Escrow Hub</option>
+              </select>
+            </div>
+
+            <div class="field">
               <label for="vouches">Verified Vouch Count</label>
               <input id="vouches" type="number" min="0" value="0" />
             </div>
 
             <div class="field">
-              <label for="badge">Trust Badge Label</label>
-              <select id="badge">
-                <option value="Official Trusted">Official Trusted</option>
-                <option value="Verified Middleman">Verified Middleman</option>
-                <option value="Partnered Escrow">Partnered Escrow</option>
-              </select>
+              <label for="ownerTag">Owner / Lead MM Tag</label>
+              <input id="ownerTag" placeholder="e.g. @KSFOwner" />
+            </div>
+
+            <div class="field">
+              <label for="tags">Tags / Categories (comma-separated)</label>
+              <input id="tags" placeholder="Partner Discord Official, Middleman, MM2, Escrow" />
             </div>
 
             <div class="field full">
-              <label for="tags">Supported Games / Tags (comma-separated)</label>
-              <input id="tags" placeholder="MM2, Adopt Me, Blade Ball, Steal a Brainrot, Pet Sim 99" />
+              <label for="staffList">Verified Middlemen / Staff (one per line or comma-separated)</label>
+              <textarea
+                id="staffList"
+                rows="2"
+                placeholder="@MiddlemanOne (ID: 123456789)&#10;@MiddlemanTwo (ID: 987654321)"
+              ></textarea>
             </div>
 
             <div class="field full">
-              <label for="description">Server Description & Safety Guidelines *</label>
+              <label for="description">Server Description *</label>
               <textarea
                 id="description"
-                rows="3"
+                rows="2"
                 required
-                placeholder="Describe middleman services, ticket steps, proof channels, and anti-scam rules..."
+                placeholder="Describe why this server is trusted and how middleman trades work..."
+              ></textarea>
+            </div>
+
+            <div class="field full">
+              <label for="rules">Escrow &amp; Anti-Scam Rules (shown in Detail Modal)</label>
+              <textarea
+                id="rules"
+                rows="3"
+                placeholder="1. Open an official ticket&#10;2. Verify middleman ID&#10;3. Never trade outside tickets"
               ></textarea>
             </div>
 
             <div class="field full" style="display: flex; align-items: center; gap: 0.5rem">
-              <input id="featured" type="checkbox" style="width: auto" />
-              <label for="featured" style="margin: 0">Pin as Featured Server at the top</label>
+              <input id="featured" type="checkbox" checked style="width: auto" />
+              <label for="featured" style="margin: 0">Pin as Featured Server at top</label>
             </div>
 
             <div class="full" style="display: flex; gap: 0.6rem">
               <button class="btn btn-primary" type="submit" id="save-btn">Publish Server</button>
-              <button class="btn" type="button" id="cancel-edit-btn" style="display: none">
-                Cancel Edit
-              </button>
+              <button class="btn" type="button" id="cancel-edit-btn" style="display: none">Cancel Edit</button>
             </div>
           </form>
           <div id="form-status" class="status-msg"></div>
         </section>
 
         <section class="panel">
-          <h2 style="margin-top: 0">Published Trusted Servers</h2>
+          <h2 style="margin-top: 0">Published Servers</h2>
           <div id="admin-server-list" class="grid"></div>
         </section>
       </div>
     </main>
 
     <script>
+      const PARTNER_ICON =
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0hYuyxdAgrKOlEeGtlGDAqvmeYqyzLYr57DWV6uoljg&s=10";
       const STORAGE_KEY = "mm_admin_password";
+
       const loginPanel = document.getElementById("login-panel");
       const workspace = document.getElementById("admin-workspace");
       const logoutBtn = document.getElementById("logout-btn");
@@ -170,6 +211,7 @@
       const profileFileInput = document.getElementById("profileFile");
       const profileUrlInput = document.getElementById("profileImage");
       const profilePreview = document.getElementById("profilePreview");
+      const usePartnerIconBtn = document.getElementById("usePartnerIconBtn");
 
       const bannerFileInput = document.getElementById("bannerFile");
       const bannerUrlInput = document.getElementById("bannerImage");
@@ -180,6 +222,12 @@
       function getPassword() {
         return sessionStorage.getItem(STORAGE_KEY) || "";
       }
+
+      usePartnerIconBtn.addEventListener("click", () => {
+        profileUrlInput.value = PARTNER_ICON;
+        profilePreview.src = PARTNER_ICON;
+        formStatus.textContent = "Applied Partner Discord Official icon.";
+      });
 
       async function uploadImageFile(file, targetInput, previewImg) {
         formStatus.textContent = `Uploading ${file.name}...`;
@@ -236,7 +284,7 @@
 
       loginForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        loginStatus.textContent = "Verifying password...";
+        loginStatus.textContent = "Verifying...";
         const ok = await verifyAndUnlock(document.getElementById("admin-pass").value);
         loginStatus.textContent = ok ? "" : "Invalid admin password.";
       });
@@ -249,9 +297,10 @@
       function resetForm() {
         serverForm.reset();
         document.getElementById("edit-id").value = "";
-        profilePreview.src = "https://placehold.co/180x180/1e293b/38bdf8?text=MM";
-        bannerPreview.src = "https://placehold.co/1000x300/0f172a/38bdf8?text=Trusted+Middleman";
-        formHeading.textContent = "Add New Trusted Middleman Server";
+        profileUrlInput.value = PARTNER_ICON;
+        profilePreview.src = PARTNER_ICON;
+        bannerPreview.src = "https://placehold.co/1100x300/0b132b/38bdf8?text=Partner+Discord+Official";
+        formHeading.textContent = "Add Partner or Trusted Middleman Server";
         saveBtn.textContent = "Publish Server";
         cancelEditBtn.style.display = "none";
       }
@@ -265,16 +314,19 @@
         document.getElementById("name").value = s.name;
         document.getElementById("serverId").value = s.serverId;
         document.getElementById("inviteLink").value = s.inviteLink;
-        document.getElementById("ownerTag").value = s.ownerTag || "";
-        profileUrlInput.value = s.profileImage || "";
+        document.getElementById("proofLink").value = s.proofLink || "";
+        profileUrlInput.value = s.profileImage || PARTNER_ICON;
         bannerUrlInput.value = s.bannerImage || "";
-        profilePreview.src = s.profileImage || "https://placehold.co/180x180/1e293b/38bdf8?text=MM";
+        profilePreview.src = s.profileImage || PARTNER_ICON;
         bannerPreview.src =
-          s.bannerImage || "https://placehold.co/1000x300/0f172a/38bdf8?text=Trusted+Middleman";
+          s.bannerImage || "https://placehold.co/1100x300/0b132b/38bdf8?text=Partner+Discord+Official";
+        document.getElementById("badge").value = s.badge || "Partner Discord Official";
         document.getElementById("vouches").value = s.vouches || 0;
-        document.getElementById("badge").value = s.badge || "Official Trusted";
+        document.getElementById("ownerTag").value = s.ownerTag || "";
         document.getElementById("tags").value = (s.tags || []).join(", ");
+        document.getElementById("staffList").value = (s.staffList || []).join("\n");
         document.getElementById("description").value = s.description;
+        document.getElementById("rules").value = s.rules || "";
         document.getElementById("featured").checked = Boolean(s.featured);
 
         formHeading.textContent = `Editing: ${s.name}`;
@@ -284,14 +336,12 @@
       };
 
       window.deleteServer = async function (id) {
-        if (!confirm("Delete this server from the directory?")) return;
+        if (!confirm("Delete this server?")) return;
         const res = await fetch(`/api/servers/${id}`, {
           method: "DELETE",
           headers: { "x-admin-password": getPassword() },
         });
-        if (res.ok) {
-          await loadAdminServers();
-        }
+        if (res.ok) await loadAdminServers();
       };
 
       serverForm.addEventListener("submit", async (e) => {
@@ -303,13 +353,16 @@
           name: document.getElementById("name").value,
           serverId: document.getElementById("serverId").value,
           inviteLink: document.getElementById("inviteLink").value,
-          ownerTag: document.getElementById("ownerTag").value,
+          proofLink: document.getElementById("proofLink").value,
           profileImage: profileUrlInput.value,
           bannerImage: bannerUrlInput.value,
-          vouches: Number(document.getElementById("vouches").value) || 0,
           badge: document.getElementById("badge").value,
+          vouches: Number(document.getElementById("vouches").value) || 0,
+          ownerTag: document.getElementById("ownerTag").value,
           tags: document.getElementById("tags").value,
+          staffList: document.getElementById("staffList").value,
           description: document.getElementById("description").value,
+          rules: document.getElementById("rules").value,
           featured: document.getElementById("featured").checked,
         };
 
@@ -361,7 +414,7 @@
                 </div>
                 <div class="meta-row">
                   <span class="id-pill">ID: ${s.serverId}</span>
-                  <span>&#9733; ${s.vouches} Vouches</span>
+                  <span>★ ${s.vouches} Vouches</span>
                 </div>
                 <p class="description">${s.description}</p>
                 <div class="card-actions">
