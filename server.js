@@ -63,6 +63,7 @@ function ensureStorage() {
           "Trading Safety",
         ],
         vouches: 23000,
+        trustScore: 100,
         badge: "Partner Discord Official",
         ownerTag: "@KSF",
         featured: true,
@@ -207,6 +208,12 @@ function buildServerRecord(input, existing = null) {
       ? String(input.proofLink).trim()
       : existing?.proofLink || inviteLink;
 
+  const rawScore =
+    input.trustScore !== undefined ? Number(input.trustScore) : existing?.trustScore ?? 100;
+  const trustScore = Number.isFinite(rawScore)
+    ? Math.max(0, Math.min(100, Math.round(rawScore)))
+    : 100;
+
   return {
     id: existing?.id || crypto.randomUUID(),
     name,
@@ -225,6 +232,7 @@ function buildServerRecord(input, existing = null) {
     tags,
     vouches:
       input.vouches !== undefined ? Math.max(0, Number(input.vouches) || 0) : existing?.vouches || 0,
+    trustScore,
     badge:
       input.badge !== undefined
         ? String(input.badge).trim()
@@ -275,7 +283,11 @@ app.post("/api/upload", requireAdmin, (req, res) => {
 // Public: List servers
 app.get("/api/servers", (_req, res) => {
   const servers = readServers().sort((a, b) => Number(b.featured) - Number(a.featured));
-  res.json({ servers, verifiedCheckUrl: VERIFIED_CHECK_URL });
+  res.json({
+    servers,
+    partnerIconUrl: PARTNER_ICON_URL,
+    verifiedCheckUrl: VERIFIED_CHECK_URL,
+  });
 });
 
 // Public: Verify Server ID or Invite Link
