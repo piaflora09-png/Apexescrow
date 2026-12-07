@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TrustedMM | Partner Discord Official & Middleman Directory</title>
+    <title>TrustedMM | Partner Discord Official &amp; Middleman Directory</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
@@ -69,6 +69,24 @@
         />
       </section>
 
+      <section class="steps-strip" aria-label="Safe trading steps">
+        <div class="step-card">
+          <span class="step-num">Step 01</span>
+          <div class="step-title">Verify Server ID &amp; Badge</div>
+          <p class="step-desc">Confirm the Server ID and Partner Discord Official badge before joining.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">Step 02</span>
+          <div class="step-title">Open Official Ticket</div>
+          <p class="step-desc">Never trade in DMs; open an official ticket inside the verified server.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">Step 03</span>
+          <div class="step-title">Check KSF Scammer Files</div>
+          <p class="step-desc">Cross-check traders against KSF (23k+ scammer reports) before completing.</p>
+        </div>
+      </section>
+
       <section id="server-grid" class="grid" aria-live="polite"></section>
     </main>
 
@@ -80,11 +98,12 @@
         <div class="modal-content">
           <div class="server-header">
             <img id="modalAvatar" class="avatar" src="" alt="" />
-            <div>
+            <div class="header-info">
               <div class="badge-row">
                 <span class="badge">
-                  <img id="modalCheck" class="check-icon" src="" alt="Verified" />
+                  <img id="modalPartnerIcon" class="partner-mini-icon" src="" alt="Partner" />
                   <span id="modalBadgeText">Partner Discord Official</span>
+                  <img id="modalCheck" class="check-icon" src="" alt="Verified" />
                 </span>
               </div>
               <h2 id="modalTitle" class="server-title"></h2>
@@ -105,7 +124,7 @@
           </div>
 
           <div class="modal-box">
-            <h3>Server Safety &amp; Escrow Rules</h3>
+            <h3>Server Info &amp; Safety Rules</h3>
             <pre id="modalRules"></pre>
           </div>
 
@@ -133,6 +152,8 @@
       const closeModalBtn = document.getElementById("closeModalBtn");
 
       let allServers = [];
+      let partnerIconUrl =
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0hYuyxdAgrKOlEeGtlGDAqvmeYqyzLYr57DWV6uoljg&s=10";
       let verifiedCheckUrl =
         "https://media.discordapp.net/attachments/1400483862273851553/1579484764895969434/938550-discordverified.png?ex=6b180151&is=6b16afd1&hm=60a4d177924dfffce8a2539554ac7ccd021e325c03707a089d78ae72b92ee408&format=webp&quality=lossless";
 
@@ -157,6 +178,7 @@
       function openServerModal(server) {
         document.getElementById("modalBanner").src = server.bannerImage;
         document.getElementById("modalAvatar").src = server.profileImage;
+        document.getElementById("modalPartnerIcon").src = partnerIconUrl;
         document.getElementById("modalCheck").src = verifiedCheckUrl;
         document.getElementById("modalBadgeText").textContent =
           server.badge || "Partner Discord Official";
@@ -168,7 +190,7 @@
         };
         document.getElementById("modalVouches").textContent = `★ ${Number(
           server.vouches || 0
-        ).toLocaleString()} Vouches`;
+        ).toLocaleString()} Vouches / Reports`;
         document.getElementById("modalOwner").textContent = server.ownerTag
           ? `Lead: ${server.ownerTag}`
           : "";
@@ -207,18 +229,20 @@
         }
 
         grid.innerHTML = list
-          .map(
-            (s, idx) => `
+          .map((s, idx) => {
+            const score = Math.max(0, Math.min(100, Number(s.trustScore ?? 100)));
+            return `
             <article class="server-card ${s.featured ? "featured" : ""}" data-idx="${idx}">
               <img class="banner" src="${escapeHtml(s.bannerImage)}" alt="${escapeHtml(s.name)} banner" />
               <div class="card-body">
                 <div class="server-header">
                   <img class="avatar" src="${escapeHtml(s.profileImage)}" alt="${escapeHtml(s.name)} icon" />
-                  <div>
+                  <div class="header-info">
                     <div class="badge-row">
                       <span class="badge">
+                        <img class="partner-mini-icon" src="${escapeHtml(partnerIconUrl)}" alt="Partner" />
+                        <span>${escapeHtml(s.badge || "Partner Discord Official")}</span>
                         <img class="check-icon" src="${escapeHtml(verifiedCheckUrl)}" alt="Verified" />
-                        ${escapeHtml(s.badge || "Partner Discord Official")}
                       </span>
                     </div>
                     <h2 class="server-title">${escapeHtml(s.name)}</h2>
@@ -231,6 +255,16 @@
                   </span>
                   <span>★ ${Number(s.vouches || 0).toLocaleString()} Vouches</span>
                   ${s.ownerTag ? `<span>Owner: ${escapeHtml(s.ownerTag)}</span>` : ""}
+                </div>
+
+                <div class="trust-bar-wrap">
+                  <div class="trust-bar-label">
+                    <span>Verification Trust Score</span>
+                    <span>${score}%</span>
+                  </div>
+                  <div class="trust-bar-track">
+                    <div class="trust-bar-fill" style="width: ${score}%"></div>
+                  </div>
                 </div>
 
                 <p class="description">${escapeHtml(s.description)}</p>
@@ -249,8 +283,8 @@
                 </div>
               </div>
             </article>
-          `
-          )
+          `;
+          })
           .join("");
 
         grid.querySelectorAll(".server-card").forEach((card) => {
@@ -320,6 +354,7 @@
       async function loadServers() {
         const res = await fetch("/api/servers");
         const data = await res.json();
+        if (data.partnerIconUrl) partnerIconUrl = data.partnerIconUrl;
         if (data.verifiedCheckUrl) verifiedCheckUrl = data.verifiedCheckUrl;
         allServers = data.servers || [];
         renderServers(allServers);
