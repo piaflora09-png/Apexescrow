@@ -23,6 +23,12 @@ const PARTNER_ICON_URL =
 const VERIFIED_CHECK_URL =
   "https://media.discordapp.net/attachments/1400483862273851553/1579484764895969434/938550-discordverified.png?ex=6b180151&is=6b16afd1&hm=60a4d177924dfffce8a2539554ac7ccd021e325c03707a089d78ae72b92ee408&format=webp&quality=lossless";
 
+const KSF_PROFILE_ICON =
+  "https://images-ext-1.discordapp.net/external/pdO2SsVES112bAW6OTVBNNYdpXPCnu8ISmZP6kexvJA/https/cdn.discordapp.com/icons/829600493398786078/fbfb2475ba1d2a922216bae64f99ddcc.webp?format=webp";
+
+const KSF_BANNER_IMAGE =
+  "https://images-ext-1.discordapp.net/external/IK4VZt_UGFHb3KgA1igig6KBUpI-Vuv_HNqmVUixuD8/%3Fsize%3D1024/https/cdn.discordapp.com/banners/829600493398786078/3f61616f1b26651a4c07925b3ee88f86.webp?format=webp&width=768&height=434";
+
 function ensureStorage() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
@@ -31,21 +37,34 @@ function ensureStorage() {
     const starterServers = [
       {
         id: crypto.randomUUID(),
-        name: "KSF Official Partner Hub",
-        serverId: "KSF-OFFICIAL-PARTNER",
+        name: "KSF ・ Scammer Files",
+        serverId: "829600493398786078",
         inviteLink: "https://discord.gg/ksf",
-        profileImage: PARTNER_ICON_URL,
-        bannerImage: "https://placehold.co/1100x300/0b132b/38bdf8?text=KSF+Official+Partner+Middleman+Hub",
+        profileImage: KSF_PROFILE_ICON,
+        bannerImage: KSF_BANNER_IMAGE,
         description:
-          "Official partnered Discord server (discord.gg/ksf) with verified escrow middlemen, anti-scam protection, and active vouch logs.",
+          "KSF is a server to report scammers + suspicious activity to spread awareness. We are a trading-related report server with over 23k+ total reports.",
         rules:
-          "1. Always open a ticket inside the official server.\n2. Confirm the middleman's Discord ID before transferring items.\n3. Never accept DMs from unverified middlemen.",
-        staffList: ["@LeadMM (Verified Escrow)", "@TradeGuardian (Senior MM)"],
+          "SERVER INFO & SAFETY GUIDELINES:\n" +
+          "• Purpose: Report scammers and suspicious trading activity to spread community awareness.\n" +
+          "• Track Record: Over 23,000+ documented scammer and suspicious activity reports.\n" +
+          "• Verification: Always check a trader's Discord ID in KSF Scammer Files before trading.\n" +
+          "• Official Server ID: 829600493398786078 (discord.gg/ksf).",
+        staffList: [
+          "KSF Report & Investigation Team (Official Database)",
+          "Verified Partner Discord Official (ID: 829600493398786078)",
+        ],
         proofLink: "https://discord.gg/ksf",
-        tags: ["Partner Discord Official", "Middleman", "Escrow", "Cross-Trade"],
-        vouches: 2500,
+        tags: [
+          "Partner Discord Official",
+          "Scammer Files",
+          "23k+ Reports",
+          "Anti-Scam",
+          "Trading Safety",
+        ],
+        vouches: 23000,
         badge: "Partner Discord Official",
-        ownerTag: "@KSFOfficial",
+        ownerTag: "@KSF",
         featured: true,
         createdAt: new Date().toISOString(),
       },
