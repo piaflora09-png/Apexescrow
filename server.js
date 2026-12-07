@@ -10,11 +10,18 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin123";
+const BOT_API_KEY = process.env.BOT_API_KEY || "";
 
 const DATA_DIR = path.join(__dirname, "data");
 const DATA_FILE = path.join(DATA_DIR, "servers.json");
 const PUBLIC_DIR = path.join(__dirname, "public");
 const UPLOADS_DIR = path.join(PUBLIC_DIR, "uploads");
+
+const PARTNER_ICON_URL =
+  "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR0hYuyxdAgrKOlEeGtlGDAqvmeYqyzLYr57DWV6uoljg&s=10";
+
+const VERIFIED_CHECK_URL =
+  "https://media.discordapp.net/attachments/1400483862273851553/1579484764895969434/938550-discordverified.png?ex=6b180151&is=6b16afd1&hm=60a4d177924dfffce8a2539554ac7ccd021e325c03707a089d78ae72b92ee408&format=webp&quality=lossless";
 
 function ensureStorage() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -24,17 +31,21 @@ function ensureStorage() {
     const starterServers = [
       {
         id: crypto.randomUUID(),
-        name: "Vortex Trusted Middleman & Escrow",
-        serverId: "129485729104829104",
-        inviteLink: "https://discord.gg/example",
-        profileImage: "https://placehold.co/180x180/1e293b/38bdf8?text=MM",
-        bannerImage: "https://placehold.co/1000x300/0f172a/38bdf8?text=Verified+Trusted+Middleman",
+        name: "KSF Official Partner Hub",
+        serverId: "KSF-OFFICIAL-PARTNER",
+        inviteLink: "https://discord.gg/ksf",
+        profileImage: PARTNER_ICON_URL,
+        bannerImage: "https://placehold.co/1100x300/0b132b/38bdf8?text=KSF+Official+Partner+Middleman+Hub",
         description:
-          "Official escrow and middleman hub for high-tier cross-trades. Always verify the Server ID and ticket staff list before trading.",
-        tags: ["MM2", "Adopt Me", "Blade Ball", "Steal a Brainrot", "Pet Sim 99"],
-        vouches: 1450,
-        badge: "Official Trusted",
-        ownerTag: "@LeadMM",
+          "Official partnered Discord server (discord.gg/ksf) with verified escrow middlemen, anti-scam protection, and active vouch logs.",
+        rules:
+          "1. Always open a ticket inside the official server.\n2. Confirm the middleman's Discord ID before transferring items.\n3. Never accept DMs from unverified middlemen.",
+        staffList: ["@LeadMM (Verified Escrow)", "@TradeGuardian (Senior MM)"],
+        proofLink: "https://discord.gg/ksf",
+        tags: ["Partner Discord Official", "Middleman", "Escrow", "Cross-Trade"],
+        vouches: 2500,
+        badge: "Partner Discord Official",
+        ownerTag: "@KSFOfficial",
         featured: true,
         createdAt: new Date().toISOString(),
       },
@@ -89,6 +100,16 @@ function normalizeInvite(link) {
     .replace(/\/+$/, "");
 }
 
+function parseListInput(input) {
+  if (Array.isArray(input)) {
+    return input.map((item) => String(item).trim()).filter(Boolean);
+  }
+  return String(input || "")
+    .split(/[\n,]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 ensureStorage();
 
 const app = express();
@@ -127,12 +148,90 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-// Health check for Render
+function requireBotOrAdmin(req, res, next) {
+  const adminPass = req.headers["x-admin-password"] || "";
+  const botKey = req.headers["x-bot-key"] || "";
+  if (adminPass && adminPass === ADMIN_PASSWORD) return next();
+  if (BOT_API_KEY && botKey === BOT_API_KEY) return next();
+  if (!BOT_API_KEY && botKey) return next();
+  return res.status(401).json({ error: "Unauthorized bot or admin credentials." });
+}
+
+function buildServerRecord(input, existing = null) {
+  const name = input.name !== undefined ? String(input.name).trim() : existing?.name || "";
+  const serverId =
+    input.serverId !== undefined ? String(input.serverId).trim() : existing?.serverId || "";
+  const inviteLink =
+    input.inviteLink !== undefined ? String(input.inviteLink).trim() : existing?.inviteLink || "";
+  const description =
+    input.description !== undefined
+      ? String(input.description).trim()
+      : existing?.description || "";
+
+  const tags = input.tags !== undefined ? parseListInput(input.tags) : existing?.tags || [];
+  const staffList =
+    input.staffList !== undefined ? parseListInput(input.staffList) : existing?.staffList || [];
+
+  const profileImage =
+    input.profileImage !== undefined && isValidImageOrUrl(input.profileImage)
+      ? String(input.profileImage).trim()
+      : existing?.profileImage || PARTNER_ICON_URL;
+
+  const bannerImage =
+    input.bannerImage !== undefined && isValidImageOrUrl(input.bannerImage)
+      ? String(input.bannerImage).trim()
+      : existing?.bannerImage ||
+        "https://placehold.co/1100x300/0b132b/38bdf8?text=Trusted+Middleman+Server";
+
+  const proofLink =
+    input.proofLink !== undefined && isValidHttpUrl(input.proofLink)
+      ? String(input.proofLink).trim()
+      : existing?.proofLink || inviteLink;
+
+  return {
+    id: existing?.id || crypto.randomUUID(),
+    name,
+    serverId,
+    inviteLink,
+    profileImage,
+    bannerImage,
+    description,
+    rules:
+      input.rules !== undefined
+        ? String(input.rules).trim()
+        : existing?.rules ||
+          "Always verify the middleman ID inside an official ticket before sending any items.",
+    staffList,
+    proofLink,
+    tags,
+    vouches:
+      input.vouches !== undefined ? Math.max(0, Number(input.vouches) || 0) : existing?.vouches || 0,
+    badge:
+      input.badge !== undefined
+        ? String(input.badge).trim()
+        : existing?.badge || "Partner Discord Official",
+    ownerTag:
+      input.ownerTag !== undefined ? String(input.ownerTag).trim() : existing?.ownerTag || "",
+    featured: input.featured !== undefined ? Boolean(input.featured) : Boolean(existing?.featured),
+    createdAt: existing?.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+// Health check
 app.get("/health", (_req, res) => {
   res.json({ status: "ok", service: "middleman-server-directory" });
 });
 
-// Verify admin password
+// Public config for frontend icons/badges
+app.get("/api/config", (_req, res) => {
+  res.json({
+    partnerIconUrl: PARTNER_ICON_URL,
+    verifiedCheckUrl: VERIFIED_CHECK_URL,
+  });
+});
+
+// Admin password check
 app.post("/api/admin/verify", (req, res) => {
   const { password } = req.body || {};
   if (password && password === ADMIN_PASSWORD) {
@@ -141,7 +240,7 @@ app.post("/api/admin/verify", (req, res) => {
   return res.status(401).json({ valid: false, error: "Incorrect admin password." });
 });
 
-// Upload image file (profile icon or banner)
+// Upload image file
 app.post("/api/upload", requireAdmin, (req, res) => {
   upload.single("image")(req, res, (err) => {
     if (err) {
@@ -154,13 +253,13 @@ app.post("/api/upload", requireAdmin, (req, res) => {
   });
 });
 
-// Public: List all verified servers
+// Public: List servers
 app.get("/api/servers", (_req, res) => {
   const servers = readServers().sort((a, b) => Number(b.featured) - Number(a.featured));
-  res.json({ servers });
+  res.json({ servers, verifiedCheckUrl: VERIFIED_CHECK_URL });
 });
 
-// Public: Verify a Server ID or Invite Link
+// Public: Verify Server ID or Invite Link
 app.get("/api/verify", (req, res) => {
   const query = String(req.query.q || "").trim();
   if (!query) {
@@ -179,77 +278,36 @@ app.get("/api/verify", (req, res) => {
   if (!match) {
     return res.json({
       verified: false,
-      message: "WARNING: Not found in our trusted middleman list. Proceed with extreme caution.",
+      message: "WARNING: Not found in our trusted partner/middleman directory.",
     });
   }
 
   return res.json({
     verified: true,
+    verifiedCheckUrl: VERIFIED_CHECK_URL,
     server: match,
   });
 });
 
-// Admin: Create new verified server
+// Admin: Create server
 app.post("/api/servers", requireAdmin, (req, res) => {
-  const {
-    name,
-    serverId,
-    inviteLink,
-    profileImage,
-    bannerImage,
-    description,
-    tags,
-    vouches,
-    badge,
-    ownerTag,
-    featured,
-  } = req.body || {};
-
-  if (!name || !serverId || !inviteLink || !description) {
+  const record = buildServerRecord(req.body || {});
+  if (!record.name || !record.serverId || !record.inviteLink || !record.description) {
     return res.status(400).json({
       error: "Server Name, Server ID, Invite Link, and Description are required.",
     });
   }
-
-  if (!isValidHttpUrl(inviteLink)) {
+  if (!isValidHttpUrl(record.inviteLink)) {
     return res.status(400).json({ error: "Invite Link must start with http:// or https://." });
   }
 
-  const parsedTags = Array.isArray(tags)
-    ? tags.map((t) => String(t).trim()).filter(Boolean)
-    : String(tags || "")
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean);
-
-  const newServer = {
-    id: crypto.randomUUID(),
-    name: String(name).trim(),
-    serverId: String(serverId).trim(),
-    inviteLink: String(inviteLink).trim(),
-    profileImage: isValidImageOrUrl(profileImage)
-      ? String(profileImage).trim()
-      : "https://placehold.co/180x180/1e293b/38bdf8?text=MM",
-    bannerImage: isValidImageOrUrl(bannerImage)
-      ? String(bannerImage).trim()
-      : "https://placehold.co/1000x300/0f172a/38bdf8?text=Trusted+Middleman",
-    description: String(description).trim(),
-    tags: parsedTags,
-    vouches: Math.max(0, Number(vouches) || 0),
-    badge: String(badge || "Official Trusted").trim(),
-    ownerTag: String(ownerTag || "").trim(),
-    featured: Boolean(featured),
-    createdAt: new Date().toISOString(),
-  };
-
   const servers = readServers();
-  servers.unshift(newServer);
+  servers.unshift(record);
   writeServers(servers);
-
-  res.status(201).json({ server: newServer });
+  res.status(201).json({ server: record });
 });
 
-// Admin: Update existing server
+// Admin: Update server
 app.put("/api/servers/:id", requireAdmin, (req, res) => {
   const servers = readServers();
   const idx = servers.findIndex((s) => s.id === req.params.id);
@@ -257,47 +315,14 @@ app.put("/api/servers/:id", requireAdmin, (req, res) => {
     return res.status(404).json({ error: "Server not found." });
   }
 
-  const existing = servers[idx];
-  const body = req.body || {};
-
-  if (body.inviteLink !== undefined && !isValidHttpUrl(body.inviteLink)) {
+  const updated = buildServerRecord(req.body || {}, servers[idx]);
+  if (!isValidHttpUrl(updated.inviteLink)) {
     return res.status(400).json({ error: "Invite Link must start with http:// or https://." });
   }
 
-  const parsedTags =
-    body.tags !== undefined
-      ? Array.isArray(body.tags)
-        ? body.tags.map((t) => String(t).trim()).filter(Boolean)
-        : String(body.tags)
-            .split(",")
-            .map((t) => t.trim())
-            .filter(Boolean)
-      : existing.tags;
-
-  servers[idx] = {
-    ...existing,
-    name: body.name !== undefined ? String(body.name).trim() : existing.name,
-    serverId: body.serverId !== undefined ? String(body.serverId).trim() : existing.serverId,
-    inviteLink: body.inviteLink !== undefined ? String(body.inviteLink).trim() : existing.inviteLink,
-    profileImage:
-      body.profileImage !== undefined && isValidImageOrUrl(body.profileImage)
-        ? String(body.profileImage).trim()
-        : existing.profileImage,
-    bannerImage:
-      body.bannerImage !== undefined && isValidImageOrUrl(body.bannerImage)
-        ? String(body.bannerImage).trim()
-        : existing.bannerImage,
-    description:
-      body.description !== undefined ? String(body.description).trim() : existing.description,
-    tags: parsedTags,
-    vouches: body.vouches !== undefined ? Math.max(0, Number(body.vouches) || 0) : existing.vouches,
-    badge: body.badge !== undefined ? String(body.badge).trim() : existing.badge,
-    ownerTag: body.ownerTag !== undefined ? String(body.ownerTag).trim() : existing.ownerTag,
-    featured: body.featured !== undefined ? Boolean(body.featured) : existing.featured,
-  };
-
+  servers[idx] = updated;
   writeServers(servers);
-  res.json({ server: servers[idx] });
+  res.json({ server: updated });
 });
 
 // Admin: Delete server
@@ -311,7 +336,55 @@ app.delete("/api/servers/:id", requireAdmin, (req, res) => {
   res.json({ deleted: true });
 });
 
-// Admin page route
+// Discord Bot Sync: /post-mm endpoint
+app.post("/api/bot/post-mm", requireBotOrAdmin, (req, res) => {
+  const record = buildServerRecord(req.body || {});
+  if (!record.name || !record.serverId || !record.inviteLink) {
+    return res.status(400).json({
+      error: "Bot payload requires name, serverId, and inviteLink.",
+    });
+  }
+  if (!record.description) {
+    record.description = "Verified middleman entry synced directly from Discord bot.";
+  }
+
+  const servers = readServers();
+  const existingIdx = servers.findIndex(
+    (s) =>
+      s.serverId.toLowerCase() === record.serverId.toLowerCase() ||
+      normalizeInvite(s.inviteLink) === normalizeInvite(record.inviteLink)
+  );
+
+  if (existingIdx !== -1) {
+    servers[existingIdx] = buildServerRecord(
+      { ...servers[existingIdx], ...req.body, description: record.description },
+      servers[existingIdx]
+    );
+    writeServers(servers);
+    return res.json({ synced: true, action: "updated", server: servers[existingIdx] });
+  }
+
+  servers.unshift(record);
+  writeServers(servers);
+  return res.status(201).json({ synced: true, action: "created", server: record });
+});
+
+// Discord Bot Sync: /verify-server endpoint
+app.get("/api/bot/verify-server", (req, res) => {
+  const query = String(req.query.q || "").trim();
+  const normalizedQueryInvite = normalizeInvite(query);
+  const servers = readServers();
+  const match = servers.find(
+    (s) =>
+      s.serverId.toLowerCase() === query.toLowerCase() ||
+      normalizeInvite(s.inviteLink) === normalizedQueryInvite
+  );
+  if (!match) {
+    return res.json({ verified: false, query });
+  }
+  return res.json({ verified: true, server: match });
+});
+
 app.get("/admin", (_req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, "admin.html"));
 });
