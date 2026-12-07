@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Panel | Manage Trusted Middleman Servers</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="/" class="brand">
+          <span class="brand-dot"></span>
+          <span>TrustedMM Admin</span>
+        </a>
+        <nav class="nav-links">
+          <a href="/" class="btn">View Public Page</a>
+          <button id="logout-btn" class="btn btn-danger" type="button" style="display: none">
+            Lock Admin
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Login Gate -->
+      <section id="login-panel" class="panel" style="max-width: 440px; margin: 2rem auto">
+        <h2 style="margin-top: 0">Admin Login</h2>
+        <p style="color: var(--muted); font-size: 0.9rem">
+          Enter your <code>ADMIN_PASSWORD</code> to add or manage verified middleman servers.
+        </p>
+        <form id="login-form">
+          <div class="field" style="margin-bottom: 0.85rem">
+            <label for="admin-pass">Admin Password</label>
+            <input id="admin-pass" type="password" required placeholder="Enter admin password" />
+          </div>
+          <button class="btn btn-primary" type="submit" style="width: 100%">Unlock Dashboard</button>
+          <div id="login-status" class="status-msg"></div>
+        </form>
+      </section>
+
+      <!-- Admin Workspace -->
+      <div id="admin-workspace" style="display: none">
+        <section class="panel">
+          <h2 id="form-heading" style="margin-top: 0">Add New Trusted Middleman Server</h2>
+          <form id="server-form" class="form-grid">
+            <input type="hidden" id="edit-id" />
+
+            <div class="field">
+              <label for="name">Server Name *</label>
+              <input id="name" required placeholder="e.g. Vortex Exchange & MM" />
+            </div>
+
+            <div class="field">
+              <label for="serverId">Server ID (Discord/Platform ID) *</label>
+              <input id="serverId" required placeholder="e.g. 129485729104829104" />
+            </div>
+
+            <div class="field">
+              <label for="inviteLink">Official Server Invite Link *</label>
+              <input id="inviteLink" type="url" required placeholder="https://discord.gg/yourserver" />
+            </div>
+
+            <div class="field">
+              <label for="ownerTag">Owner / Lead MM Tag</label>
+              <input id="ownerTag" placeholder="e.g. @OwnerName" />
+            </div>
+
+            <div class="field">
+              <label for="profileImage">Server Profile / Icon Image URL</label>
+              <input id="profileImage" type="url" placeholder="https://.../icon.png" />
+            </div>
+
+            <div class="field">
+              <label for="bannerImage">Server Banner Image URL</label>
+              <input id="bannerImage" type="url" placeholder="https://.../banner.png" />
+            </div>
+
+            <div class="field">
+              <label for="vouches">Verified Vouch Count</label>
+              <input id="vouches" type="number" min="0" value="0" />
+            </div>
+
+            <div class="field">
+              <label for="badge">Trust Badge Label</label>
+              <select id="badge">
+                <option value="Official Trusted">Official Trusted</option>
+                <option value="Verified Middleman">Verified Middleman</option>
+                <option value="Partnered Escrow">Partnered Escrow</option>
+              </select>
+            </div>
+
+            <div class="field full">
+              <label for="tags">Supported Games / Tags (comma-separated)</label>
+              <input id="tags" placeholder="MM2, Adopt Me, Blade Ball, Steal a Brainrot, Pet Sim 99" />
+            </div>
+
+            <div class="field full">
+              <label for="description">Server Description & Safety Rules *</label>
+              <textarea
+                id="description"
+                rows="3"
+                required
+                placeholder="Describe middleman services, ticket process, proof channels, and rules..."
+              ></textarea>
+            </div>
+
+            <div class="field full" style="display: flex; align-items: center; gap: 0.5rem">
+              <input id="featured" type="checkbox" style="width: auto" />
+              <label for="featured" style="margin: 0">Pin as Featured Server at top of directory</label>
+            </div>
+
+            <div class="full" style="display: flex; gap: 0.6rem">
+              <button class="btn btn-primary" type="submit" id="save-btn">Publish Server</button>
+              <button class="btn" type="button" id="cancel-edit-btn" style="display: none">
+                Cancel Edit
+              </button>
+            </div>
+          </form>
+          <div id="form-status" class="status-msg"></div>
+        </section>
+
+        <section class="panel">
+          <h2 style="margin-top: 0">Published Servers</h2>
+          <div id="admin-server-list" class="grid"></div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const STORAGE_KEY = "mm_admin_password";
+      const loginPanel = document.getElementById("login-panel");
+      const workspace = document.getElementById("admin-workspace");
+      const logoutBtn = document.getElementById("logout-btn");
+      const loginForm = document.getElementById("login-form");
+      const loginStatus = document.getElementById("login-status");
+      const serverForm = document.getElementById("server-form");
+      const formStatus = document.getElementById("form-status");
+      const adminList = document.getElementById("admin-server-list");
+      const cancelEditBtn = document.getElementById("cancel-edit-btn");
+      const formHeading = document.getElementById("form-heading");
+      const saveBtn = document.getElementById("save-btn");
+
+      let cachedServers = [];
+
+      function getPassword() {
+        return sessionStorage.getItem(STORAGE_KEY) || "";
+      }
+
+      async function verifyAndUnlock(password) {
+        const res = await fetch("/api/admin/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password }),
+        });
+        if (!res.ok) return false;
+        sessionStorage.setItem(STORAGE_KEY, password);
+        loginPanel.style.display = "none";
+        workspace.style.display = "block";
+        logoutBtn.style.display = "inline-flex";
+        await loadAdminServers();
+        return true;
+      }
+
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        loginStatus.textContent = "Checking password...";
+        const ok = await verifyAndUnlock(document.getElementById("admin-pass").value);
+        loginStatus.textContent = ok ? "" : "Invalid admin password.";
+      });
+
+      logoutBtn.addEventListener("click", () => {
+        sessionStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      });
+
+      function resetForm() {
+        serverForm.reset();
+        document.getElementById("edit-id").value = "";
+        formHeading.textContent = "Add New Trusted Middleman Server";
+        saveBtn.textContent = "Publish Server";
+        cancelEditBtn.style.display = "none";
+      }
+
+      cancelEditBtn.addEventListener("click", resetForm);
+
+      window.startEdit = function (id) {
+        const s = cachedServers.find((item) => item.id === id);
+        if (!s) return;
+        document.getElementById("edit-id").value = s.id;
+        document.getElementById("name").value = s.name;
+        document.getElementById("serverId").value = s.serverId;
+        document.getElementById("inviteLink").value = s.inviteLink;
+        document.getElementById("ownerTag").value = s.ownerTag || "";
+        document.getElementById("profileImage").value = s.profileImage || "";
+        document.getElementById("bannerImage").value = s.bannerImage || "";
+        document.getElementById("vouches").value = s.vouches || 0;
+        document.getElementById("badge").value = s.badge || "Official Trusted";
+        document.getElementById("tags").value = (s.tags || []).join(", ");
+        document.getElementById("description").value = s.description;
+        document.getElementById("featured").checked = Boolean(s.featured);
+
+        formHeading.textContent = `Editing: ${s.name}`;
+        saveBtn.textContent = "Save Changes";
+        cancelEditBtn.style.display = "inline-flex";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      window.deleteServer = async function (id) {
+        if (!confirm("Remove this server from the directory?")) return;
+        const res = await fetch(`/api/servers/${id}`, {
+          method: "DELETE",
+          headers: { "x-admin-password": getPassword() },
+        });
+        if (res.ok) {
+          await loadAdminServers();
+        }
+      };
+
+      serverForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        formStatus.textContent = "Saving...";
+
+        const editId = document.getElementById("edit-id").value;
+        const payload = {
+          name: document.getElementById("name").value,
+          serverId: document.getElementById("serverId").value,
+          inviteLink: document.getElementById("inviteLink").value,
+          ownerTag: document.getElementById("ownerTag").value,
+          profileImage: document.getElementById("profileImage").value,
+          bannerImage: document.getElementById("bannerImage").value,
+          vouches: Number(document.getElementById("vouches").value) || 0,
+          badge: document.getElementById("badge").value,
+          tags: document.getElementById("tags").value,
+          description: document.getElementById("description").value,
+          featured: document.getElementById("featured").checked,
+        };
+
+        const url = editId ? `/api/servers/${editId}` : "/api/servers";
+        const method = editId ? "PUT" : "POST";
+
+        const res = await fetch(url, {
+          method,
+          headers: {
+            "Content-Type": "application/json",
+            "x-admin-password": getPassword(),
+          },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          formStatus.textContent = data.error || "Failed to save server.";
+          return;
+        }
+
+        formStatus.textContent = editId ? "Server updated!" : "Server published!";
+        resetForm();
+        await loadAdminServers();
+      });
+
+      async function loadAdminServers() {
+        const res = await fetch("/api/servers");
+        const data = await res.json();
+        cachedServers = data.servers || [];
+
+        if (!cachedServers.length) {
+          adminList.innerHTML = `<p style="color: var(--muted)">No servers added yet.</p>`;
+          return;
+        }
+
+        adminList.innerHTML = cachedServers
+          .map(
+            (s) => `
+            <article class="server-card">
+              <img class="banner" src="${s.bannerImage}" alt="" />
+              <div class="card-body">
+                <div class="server-header">
+                  <img class="avatar" src="${s.profileImage}" alt="" />
+                  <div>
+                    <span class="badge">${s.badge}</span>
+                    <h3 class="server-title">${s.name}</h3>
+                  </div>
+                </div>
+                <div class="meta-row">
+                  <span class="id-pill">ID: ${s.serverId}</span>
+                  <span>&#9733; ${s.vouches} Vouches</span>
+                </div>
+                <p class="description">${s.description}</p>
+                <div class="card-actions">
+                  <button class="btn" type="button" onclick="startEdit('${s.id}')">Edit</button>
+                  <button class="btn btn-danger" type="button" onclick="deleteServer('${s.id}')">Delete</button>
+                </div>
+              </div>
+            </article>
+          `
+          )
+          .join("");
+      }
+
+      if (getPassword()) {
+        verifyAndUnlock(getPassword());
+      }
+    </script>
+  </body>
+</html>
