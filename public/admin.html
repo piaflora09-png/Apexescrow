@@ -63,12 +63,12 @@
 
             <div class="field">
               <label for="name">Server Name *</label>
-              <input id="name" required placeholder="e.g. KSF Official Partner Hub" />
+              <input id="name" required placeholder="e.g. KSF ・ Scammer Files" />
             </div>
 
             <div class="field">
               <label for="serverId">Server ID *</label>
-              <input id="serverId" required placeholder="e.g. KSF-OFFICIAL-PARTNER or Discord ID" />
+              <input id="serverId" required placeholder="e.g. 829600493398786078" />
             </div>
 
             <div class="field">
@@ -129,18 +129,23 @@
             </div>
 
             <div class="field">
-              <label for="vouches">Verified Vouch Count</label>
+              <label for="vouches">Verified Vouch / Report Count</label>
               <input id="vouches" type="number" min="0" value="0" />
             </div>
 
             <div class="field">
-              <label for="ownerTag">Owner / Lead MM Tag</label>
-              <input id="ownerTag" placeholder="e.g. @KSFOwner" />
+              <label for="trustScore">Trust Score (0 - 100%)</label>
+              <input id="trustScore" type="number" min="0" max="100" value="100" />
             </div>
 
             <div class="field">
+              <label for="ownerTag">Owner / Lead Tag</label>
+              <input id="ownerTag" placeholder="e.g. @KSF" />
+            </div>
+
+            <div class="field full">
               <label for="tags">Tags / Categories (comma-separated)</label>
-              <input id="tags" placeholder="Partner Discord Official, Middleman, MM2, Escrow" />
+              <input id="tags" placeholder="Partner Discord Official, Scammer Files, 23k+ Reports" />
             </div>
 
             <div class="field full">
@@ -163,7 +168,7 @@
             </div>
 
             <div class="field full">
-              <label for="rules">Escrow &amp; Anti-Scam Rules (shown in Detail Modal)</label>
+              <label for="rules">Server Info &amp; Anti-Scam Rules (shown in Detail Modal)</label>
               <textarea
                 id="rules"
                 rows="3"
@@ -297,6 +302,7 @@
       function resetForm() {
         serverForm.reset();
         document.getElementById("edit-id").value = "";
+        document.getElementById("trustScore").value = "100";
         profileUrlInput.value = PARTNER_ICON;
         profilePreview.src = PARTNER_ICON;
         bannerPreview.src = "https://placehold.co/1100x300/0b132b/38bdf8?text=Partner+Discord+Official";
@@ -322,6 +328,7 @@
           s.bannerImage || "https://placehold.co/1100x300/0b132b/38bdf8?text=Partner+Discord+Official";
         document.getElementById("badge").value = s.badge || "Partner Discord Official";
         document.getElementById("vouches").value = s.vouches || 0;
+        document.getElementById("trustScore").value = s.trustScore ?? 100;
         document.getElementById("ownerTag").value = s.ownerTag || "";
         document.getElementById("tags").value = (s.tags || []).join(", ");
         document.getElementById("staffList").value = (s.staffList || []).join("\n");
@@ -358,6 +365,7 @@
           bannerImage: bannerUrlInput.value,
           badge: document.getElementById("badge").value,
           vouches: Number(document.getElementById("vouches").value) || 0,
+          trustScore: Number(document.getElementById("trustScore").value) ?? 100,
           ownerTag: document.getElementById("ownerTag").value,
           tags: document.getElementById("tags").value,
           staffList: document.getElementById("staffList").value,
@@ -407,8 +415,10 @@
               <div class="card-body">
                 <div class="server-header">
                   <img class="avatar" src="${s.profileImage}" alt="" />
-                  <div>
-                    <span class="badge">${s.badge}</span>
+                  <div class="header-info">
+                    <div class="badge-row">
+                      <span class="badge">${s.badge}</span>
+                    </div>
                     <h3 class="server-title">${s.name}</h3>
                   </div>
                 </div>
