@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TrustedMM | Verified & Legit Middleman Servers</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="/" class="brand">
+          <span class="brand-dot"></span>
+          <span>TrustedMM Directory</span>
+        </a>
+        <nav class="nav-links">
+          <a href="/" class="btn">Verified Servers</a>
+          <a href="/admin" class="btn btn-primary">Admin Panel</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <h1>Verified & Legit Middleman Servers</h1>
+        <p>
+          Check any <strong>Server ID</strong> or <strong>Invite Link</strong> below before trading
+          to confirm you are in an authentic, admin-verified middleman server.
+        </p>
+
+        <!-- Legit / Scam Checker -->
+        <div class="verify-box">
+          <form id="verify-form" class="verify-row">
+            <input
+              id="verify-input"
+              type="text"
+              placeholder="Paste Server ID (e.g. 129485729104829104) or invite link (https://discord.gg/...)"
+              required
+            />
+            <button class="btn btn-primary" type="submit">Verify Legit</button>
+          </form>
+          <div id="verify-result" class="verify-result" aria-live="polite"></div>
+        </div>
+
+        <!-- Live Directory Search -->
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Filter servers by name, Server ID, game tag (MM2, Adopt Me, Blade Ball), or owner..."
+        />
+      </section>
+
+      <section id="server-grid" class="grid" aria-live="polite"></section>
+    </main>
+
+    <script>
+      const grid = document.getElementById("server-grid");
+      const searchInput = document.getElementById("search-input");
+      const verifyForm = document.getElementById("verify-form");
+      const verifyInput = document.getElementById("verify-input");
+      const verifyResult = document.getElementById("verify-result");
+
+      let allServers = [];
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      window.copyId = function (id, el) {
+        navigator.clipboard?.writeText(id);
+        const prev = el.textContent;
+        el.textContent = "Copied ID!";
+        setTimeout(() => {
+          el.textContent = prev;
+        }, 1200);
+      };
+
+      function renderServers(list) {
+        if (!list.length) {
+          grid.innerHTML = `<div class="panel">No verified middleman servers matched your search.</div>`;
+          return;
+        }
+
+        grid.innerHTML = list
+          .map(
+            (s) => `
+            <article class="server-card ${s.featured ? "featured" : ""}">
+              <img class="banner" src="${escapeHtml(s.bannerImage)}" alt="${escapeHtml(s.name)} banner" />
+              <div class="card-body">
+                <div class="server-header">
+                  <img class="avatar" src="${escapeHtml(s.profileImage)}" alt="${escapeHtml(s.name)} icon" />
+                  <div>
+                    <span class="badge">&#10003; ${escapeHtml(s.badge || "Official Trusted")}</span>
+                    <h2 class="server-title">${escapeHtml(s.name)}</h2>
+                  </div>
+                </div>
+
+                <div class="meta-row">
+                  <span class="id-pill" title="Click to copy Server ID" onclick="copyId('${escapeHtml(s.serverId)}', this)">
+                    ID: ${escapeHtml(s.serverId)}
+                  </span>
+                  <span>&#9733; ${Number(s.vouches || 0).toLocaleString()} Vouches</span>
+                  ${s.ownerTag ? `<span>Owner: ${escapeHtml(s.ownerTag)}</span>` : ""}
+                </div>
+
+                <p class="description">${escapeHtml(s.description)}</p>
+
+                <div class="tags">
+                  ${(s.tags || []).map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join("")}
+                </div>
+
+                <div class="card-actions">
+                  <a class="btn btn-primary" href="${escapeHtml(s.inviteLink)}" target="_blank" rel="noopener noreferrer">
+                    Join Official Server
+                  </a>
+                  <button class="btn" type="button" onclick="copyId('${escapeHtml(s.serverId)}', this)">
+                    Copy Server ID
+                  </button>
+                </div>
+              </div>
+            </article>
+          `
+          )
+          .join("");
+      }
+
+      verifyForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const q = verifyInput.value.trim();
+        if (!q) return;
+
+        const res = await fetch(`/api/verify?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+
+        if (data.verified && data.server) {
+          verifyResult.className = "verify-result ok";
+          verifyResult.innerHTML = `<strong>&#10003; LEGIT & VERIFIED:</strong> ${escapeHtml(
+            data.server.name
+          )} (Server ID: <code>${escapeHtml(data.server.serverId)}</code>) — ${escapeHtml(
+            data.server.badge
+          )}`;
+        } else {
+          verifyResult.className = "verify-result warn";
+          verifyResult.textContent =
+            data.message || "WARNING: This Server ID or invite link is NOT in our verified directory.";
+        }
+      });
+
+      searchInput.addEventListener("input", () => {
+        const q = searchInput.value.trim().toLowerCase();
+        if (!q) return renderServers(allServers);
+        const filtered = allServers.filter(
+          (s) =>
+            s.name.toLowerCase().includes(q) ||
+            s.serverId.toLowerCase().includes(q) ||
+            s.description.toLowerCase().includes(q) ||
+            (s.ownerTag || "").toLowerCase().includes(q) ||
+            (s.tags || []).some((t) => t.toLowerCase().includes(q))
+        );
+        renderServers(filtered);
+      });
+
+      async function loadServers() {
+        const res = await fetch("/api/servers");
+        const data = await res.json();
+        allServers = data.servers || [];
+        renderServers(allServers);
+      }
+
+      loadServers();
+    </script>
+  </body>
+</html>
