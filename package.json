@@ -1,15 +1,16 @@
 {
-  "name": "discord-mm-sync-bot",
-  "version": "1.0.0",
+  "name": "middleman-server-directory",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "discord.js": "^14.16.3"
+    "express": "^4.21.2",
+    "multer": "^1.4.5-lts.1"
   },
   "scripts": {
-    "start": "node bot.js"
+    "start": "node server.js"
   }
 }
